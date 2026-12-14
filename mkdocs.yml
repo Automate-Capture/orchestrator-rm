@@ -1,6 +1,6 @@
 site_name: OrchestrateRM
 site_url: https://automate-capture.github.io/orchestrator-rm/
-site_description: "Self‑supervised Bradley‑Terry reward model for multi‑agent orchestration"
+site_description: "Bradley-Terry reward model that scores multi-agent traces, trained on pairs ranked by a cost formula, on synthetic data"
 site_author: Andrew Young
 repo_url: https://github.com/Automate-Capture/orchestrator-rm
 repo_name: Automate-Capture/orchestrator-rm

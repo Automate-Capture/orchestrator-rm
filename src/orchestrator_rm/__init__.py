@@ -1,4 +1,4 @@
-"""Self-supervised Bradley-Terry reward model for multi-agent orchestration."""
+"""Bradley-Terry reward model that scores multi-agent traces, trained on pairs ranked by cost."""
 
 __version__ = "0.1.0"
 

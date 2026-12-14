@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "orchestrator-rm"
 version = "0.1.0"
-description = "Self‑supervised Bradley‑Terry reward model for multi‑agent orchestration"
+description = "Bradley-Terry reward model that scores multi-agent traces, trained on pairs ranked by a cost formula, on synthetic data"
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.10"

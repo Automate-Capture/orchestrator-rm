@@ -16,92 +16,95 @@
 \maketitle
 
 \begin{abstract}
-We present \texttt{orchestrator\_rm}, an installable Python package that implements a self‑supervised Bradley–Terry reward model for evaluating the quality of multi‑agent orchestration traces.  The package provides a complete pipeline: data collection, pairwise preference generation, model training, and inference, together with a lightweight orchestration framework that can be used to generate candidate traces.  All components are organized into a clear module hierarchy, and a comprehensive test suite validates the end‑to‑end flow, the numerical stability of the Bradley–Terry loss, and the monotonicity of the learned reward with respect to engineered trace features.  No empirical performance numbers are reported; instead we describe the methodology and the qualitative guarantees exercised by the tests.  The implementation serves as a reproducible research baseline for future work on reward modeling in multi‑agent systems.
+We describe \texttt{orchestrator\_rm}, a Python package (installed from source, not published to a package index) that trains a small transformer to score multi-agent orchestration traces with the Bradley--Terry loss. Traces that ended with the same outcome are paired, and the trace with the lower cost (tokens plus 100 per agent call) is the winner of the pair, so no human labels are used. The package includes mock agents and a synthetic arithmetic data set, the pair generator, the encoder and reward model, a pairwise evaluator, and a policy network trained against the reward model with a REINFORCE-style update. Everything runs on synthetic data. No empirical performance numbers are reported, and the repository does not measure whether the reward model learns anything beyond the cost formula that labels its pairs.
 \end{abstract}
 
+\section*{Correction (December 2026)}
+The first version of this paper described the package inaccurately, and this version replaces those statements with what the code does. The reward model is a transformer over the sequence of trace events, not a feed-forward network over a feature vector. Pairs are built from one cost formula (tokens plus a per-call penalty), not from latency, memory or context-switch counts, and there is no labelled comparator $y_{ij}$: each pair is stored as (winner, loser). The module table has been corrected. The test list no longer claims a packaging test, a per-step monotonicity test, a monotonically falling loss, or traces ``in the hundreds''; the tests check that the loss at the last epoch is lower than at the first, not that it falls at every epoch. The Related Work section no longer cites four references that could not be found in the Crossref or arXiv records (two preference-based reinforcement-learning papers attributed to Lee et al., a distributed-systems scheduling paper attributed to Grosu and \"Ozsu, and an orchestration paper attributed to Zhang et al.); one of them carried an arXiv identifier that belongs to an unrelated physics paper. The remaining references were looked up and their details corrected. Claims that the package is a ``reference implementation'', a ``solid foundation'' or ``reproducible'' have been removed, as has the claim that the test suite ``validates'' the model.
+
 \section{Introduction}
-Coordinating multiple autonomous agents to achieve a common objective is a central challenge in robotics, distributed systems, and cloud orchestration.  Traditional approaches rely on hand‑crafted heuristics or rule‑based schedulers, which often fail to capture subtle trade‑offs such as latency versus resource consumption.  Recent advances in reinforcement learning and preference‑based learning suggest that a learned reward function can encode these trade‑offs more flexibly.  However, obtaining reliable supervision for a reward model is difficult: explicit reward signals are rarely available, and human annotation of full execution traces is costly.
+Coordinating several AI agents to complete a task raises the question of how to judge a run. A final-answer check says nothing about the route taken: two runs can reach the same answer with one agent call or with five. Hand-written scoring rules and human labels of whole execution traces are the usual options, and both are costly.
 
-We propose a self‑supervised approach based on the Bradley–Terry (BT) model \cite{bradley1952rank}, which treats each pair of execution traces as a binary comparison.  By generating synthetic preferences from engineered trace metrics (e.g., total execution time, number of context switches), we can train a neural reward model without external labels.  The resulting model can be used to rank new orchestration candidates, guiding search or policy optimisation.
+This package takes a cheaper route for one kind of quality, efficiency. It computes a cost for each trace, treats the cheaper of two same-outcome traces as the winner, and trains a neural reward model on those pairs with the Bradley--Terry model \cite{bradley1952rank}. The model reads a trace as a sequence of events and outputs one score. Because the pair label is the cost formula itself, the model is trained to reproduce that formula's preferences from the shape of a trace. It is not told whether an answer is correct.
 
-The contribution of this work is two‑fold: (i) a fully packaged, pip‑installable Python library (\texttt{orchestrator\_rm}) that implements the BT reward model together with the surrounding data‑generation and evaluation infrastructure; and (ii) a test suite that verifies the logical correctness of each component and the overall learning loop.  The package is intended as a reference implementation for the research community.
+The contribution is software: an installable package (\texttt{orchestrator\_rm}, installed from source) that implements this pipeline end to end on synthetic data, with a test suite that exercises each component. It makes no empirical claim.
 
 \section{Related Work}
-Preference‑based reward learning has been explored in several domains.  Christiano et al.~\cite{christiano2017deep} introduced deep RL from human preferences, while \citet{lee2021preference} applied pairwise ranking to robotic manipulation.  The Bradley–Terry model, originally proposed for paired comparison data, has been adapted for learning to rank in information retrieval \cite{burges2005learning} and for preference‑based RL \cite{lee2020preference}.  Multi‑agent orchestration research includes rule‑based schedulers \cite{grosu2005scheduling} and learning‑based controllers \cite{zhang2020learning}.  Our work bridges these strands by providing a concrete, open‑source implementation of a BT‑based reward model specifically for orchestration quality.
+Learning a reward from pairwise comparisons was used for deep reinforcement learning by Christiano et al.~\cite{christiano2017deep}, who collected the comparisons from humans; here they come from a cost formula. The Bradley--Terry model for paired comparisons \cite{bradley1952rank} has been trained with gradient descent on pairs for ranking by Burges et al.~\cite{burges2005learning}. The policy update in the package follows the REINFORCE estimator \cite{williams1992simple}, without a baseline. Optimisation uses Adam \cite{kingma2014adam}. This paper does not survey work on multi-agent orchestration or compare against it.
 
 \section{Methodology}
-\subsection{Problem Formulation}
-Let $\mathcal{T} = \{ \tau_1, \dots, \tau_N \}$ denote a set of execution traces generated by a multi‑agent orchestrator.  Each trace $\tau$ is represented by a feature vector $\mathbf{x}_\tau \in \mathbb{R}^d$ (e.g., total runtime, memory usage, number of synchronization events).  The goal is to learn a scalar reward function $r_\theta(\mathbf{x})$ parameterised by $\theta$ such that for any pair $(\tau_i, \tau_j)$ the probability that $\tau_i$ is preferred over $\tau_j$ follows the Bradley–Terry formulation:
-\[
-P(i \succ j \mid \theta) = \frac{\exp(r_\theta(\mathbf{x}_i))}{\exp(r_\theta(\mathbf{x}_i)) + \exp(r_\theta(\mathbf{x}_j))}.
-\]
+\subsection{Traces}
+A trace $\tau$ is a log of one run: a list of events, each of type \texttt{select}, \texttt{tool\_call} or \texttt{result}, with an agent name, a token count and a step number, together with an outcome (the text of the last result) and totals of tokens and agent calls.
 
-\subsection{Self‑Supervised Preference Generation}
-Because explicit preferences are unavailable, we construct synthetic pairwise labels using a deterministic comparator $c(\tau_i, \tau_j)$ that encodes domain knowledge (e.g., lower runtime is better).  For each generated pair we assign a binary label $y_{ij}=1$ if $c(\tau_i,\tau_j)=\text{True}$ and $y_{ij}=0$ otherwise.  This yields a dataset $\mathcal{D} = \{(\mathbf{x}_i,\mathbf{x}_j, y_{ij})\}$ suitable for BT training.
+\subsection{Cost and Pairs}
+The cost of a trace is $c(\tau) = w\, T(\tau) + p\, K(\tau)$, where $T$ is the total tokens, $K$ the number of agent calls, and $w=1$, $p=100$ by default. Traces are grouped by outcome. Within a group, every two traces with different costs form a pair $(\tau^{+},\tau^{-})$ with $c(\tau^{+}) < c(\tau^{-})$. Pairs are never formed across groups.
 
-\subsection{Model Architecture}
-The reward model $r_\theta$ is a shallow feed‑forward network:
-\[
-r_\theta(\mathbf{x}) = \mathbf{w}^\top \sigma(\mathbf{W}\mathbf{x} + \mathbf{b}) + b_0,
-\]
-where $\sigma$ is a ReLU activation.  The architecture is deliberately lightweight to keep training stable on modest hardware.
+\subsection{Reward Model}
+Each event is embedded as the sum of an event-type embedding, an agent embedding and a linear projection of two numbers (its tokens and its step, each divided by the maximum within the trace). A sinusoidal position encoding is added, a transformer encoder reads the sequence, and the outputs are averaged into one vector. A two-layer head with a ReLU maps that vector to a score $r_\theta(\tau)$.
 
 \subsection{Training Objective}
-We minimise the negative log‑likelihood of the BT model over $\mathcal{D}$:
+Under the Bradley--Terry model the probability that $\tau^{+}$ beats $\tau^{-}$ is
 \[
-\mathcal{L}(\theta) = -\sum_{(i,j) \in \mathcal{D}} \bigl[ y_{ij}\log P(i \succ j \mid \theta) + (1-y_{ij})\log (1-P(i \succ j \mid \theta)) \bigr].
+P(\tau^{+} \succ \tau^{-} \mid \theta) = \frac{\exp(r_\theta(\tau^{+}))}{\exp(r_\theta(\tau^{+})) + \exp(r_\theta(\tau^{-}))} = \sigma\bigl(r_\theta(\tau^{+}) - r_\theta(\tau^{-})\bigr).
 \]
-Gradient descent with Adam \cite{kingma2014adam} is used to optimise $\theta$.
+The loss is the negative log-likelihood summed over the pairs $\mathcal{D}$,
+\[
+\mathcal{L}(\theta) = -\sum_{(\tau^{+},\tau^{-}) \in \mathcal{D}} \log \sigma\bigl(r_\theta(\tau^{+}) - r_\theta(\tau^{-})\bigr),
+\]
+minimised with Adam \cite{kingma2014adam}, one pair per update.
+
+\subsection{Policy}
+An \texttt{Orchestrator} network chooses the next agent from the number of steps so far, the tokens so far and the last agent called. It is updated with a REINFORCE-style step in which the reward is the reward model's score of the finished trace.
 
 \section{Implementation}
-The package follows the namespace \texttt{orchestrator\_rm.<module>}.  Table~\ref{tab:modules} summarises the core modules.
+The package follows the namespace \texttt{orchestrator\_rm.<module>}. Table~\ref{tab:modules} summarises the modules.
 
 \begin{table}[h]
 \centering
-\begin{tabular}{ll}
+\begin{tabular}{p{3.2cm}p{11cm}}
 \toprule
 Module & Responsibility \\
 \midrule
-\texttt{cost\_metric} & Implements engineered trace metrics and the comparator $c(\cdot,\cdot)$. \\
-\texttt{data\_utils} & Utilities for serialising/deserialising trace feature vectors. \\
-\texttt{encoder} & Optional embedding layer for high‑dimensional raw trace data. \\
-\texttt{pair\_generator} & Generates pairwise training examples from a pool of traces. \\
-\texttt{reward\_model} & Definition of the feed‑forward network and BT loss. \\
-\texttt{orchestrator} & Minimal orchestrator that produces synthetic traces for testing. \\
-\texttt{trace\_collector} & Collects trace features during execution of the orchestrator. \\
-\texttt{eval} & Inference utilities to rank new traces using the learned reward. \\
+\texttt{cost\_metric} & The cost formula above. \\
+\texttt{data\_utils} & Synthetic arithmetic queries and four fixed strategies over five mock agents. \\
+\texttt{trace\_collector} & Runs registered agent functions and logs every step as events. \\
+\texttt{pair\_generator} & Groups traces by outcome and builds (winner, loser) pairs by cost. \\
+\texttt{encoder} & Transformer over the events of a trace. \\
+\texttt{reward\_model} & Encoder, score head, Bradley--Terry training, save and load. \\
+\texttt{eval} & Pairwise comparison of two traces and a one-call versus five-call acceptance check. \\
+\texttt{orchestrator} & Agent-selection policy and its policy-gradient step. \\
+\texttt{trainer} & The whole pipeline in one call. \\
 \bottomrule
 \end{tabular}
-\caption{Core modules of \texttt{orchestrator\_rm}.}
+\caption{Modules of \texttt{orchestrator\_rm}.}
 \label{tab:modules}
 \end{table}
 
-\subsection{Testing Strategy}
-The test suite (located in \texttt{tests/}) contains unit and integration tests that verify:
+\subsection{Tests}
+The test suite (in \texttt{tests/}) contains unit and integration tests. Among them:
 \begin{itemize}
-    \item \textbf{Metric consistency}: \texttt{cost\_metric} returns deterministic values for identical traces.
-    \item \textbf{Pair generation}: For any two traces, the generated label matches the comparator $c$.
-    \item \textbf{Loss stability}: The BT loss is finite and gradient‑computable for random inputs.
-    \item \textbf{Monotonicity}: After a single training step, the reward of a trace that is preferred by $c$ is higher than its counterpart (within numerical tolerance).
-    \item \textbf{End‑to‑end training}: Training on a synthetic dataset reduces the loss monotonically over epochs.
-    \item \textbf{Packaging}: The project builds a wheel and can be installed via \texttt{pip install .}.
+    \item \textbf{Cost}: \texttt{cost\_metric} returns the weighted sum for given metadata and orders traces by it.
+    \item \textbf{Pairs}: pairs are formed only within an outcome group, the cheaper trace comes first, and a single trace or empty input gives no pairs.
+    \item \textbf{Training}: on a small set of repeated pairs, and on a synthetic data set, the loss at the last epoch is lower than at the first.
+    \item \textbf{Preference}: after training on one repeated pair, the winner scores higher than the loser; after training on 16 synthetic queries with four traces each, the hand-made efficient trace scores higher than the inefficient one.
+    \item \textbf{Checkpoint}: a saved and reloaded model gives the same score.
+    \item \textbf{Pipeline}: \texttt{OrchestrationTrainer.train} runs from data to policy update and returns the expected counts.
 \end{itemize}
-No quantitative performance claims are made; the tests merely assert that the logical relationships expected from the BT formulation hold.
+These tests assert logical relationships on synthetic data with fixed seeds. They are not performance measurements.
 
-\section{Validation and Limitations}
-The test suite demonstrates that the implementation correctly encodes the Bradley–Terry probability model, that the synthetic preference generator respects the engineered comparator, and that the optimisation loop reduces the defined loss.  These qualitative checks provide confidence that the code behaves as intended on synthetic data.
-
-However, several aspects remain unevaluated:
+\section{Limitations}
+The package has run only on synthetic data, so the following are untested.
 \begin{itemize}
-    \item \textbf{Real‑world trace quality}: The current comparator is hand‑crafted; its alignment with true operational objectives is not validated.
-    \item \textbf{Scalability}: The package has been exercised on modest trace pools (hundreds of examples).  Large‑scale orchestration scenarios may expose performance bottlenecks.
-    \item \textbf{Generalisation}: No experiments assess whether a model trained on synthetic data transfers to traces generated by a different orchestrator or on real workloads.
-    \item \textbf{Comparison to alternatives}: We have not benchmarked against other ranking or reward‑learning methods.
+    \item \textbf{Learning beyond the formula}: the label is the cost formula, so agreement with it is expected. Whether the model uses anything the formula does not (for example, which agent was called) is not measured.
+    \item \textbf{Correctness}: the model never sees whether an answer is right. Pairs are formed only between traces with the same outcome text.
+    \item \textbf{Real agents}: the agents are mocks with canned text and random token counts. No real multi-agent system has been tried.
+    \item \textbf{Scale and speed}: training scores one trace at a time on the CPU. No scaling measurement is recorded.
+    \item \textbf{Policy}: the policy update uses the raw reward with no baseline, and no result for the trained policy is recorded.
+    \item \textbf{Comparison}: no other ranking or reward-learning method has been run for comparison.
 \end{itemize}
-These limitations define the scope of future empirical work.
 
-\section{Conclusion and Future Work}
-We introduced \texttt{orchestrator\_rm}, a self‑contained Python package that implements a Bradley–Terry reward model for multi‑agent orchestration quality.  The design emphasizes reproducibility, clear module boundaries, and a test suite that validates the core mathematical properties of the model.  While the current implementation provides a solid foundation, empirical evaluation on realistic orchestration workloads, exploration of richer feature representations, and integration with reinforcement‑learning controllers are natural next steps.
+\section{Conclusion}
+\texttt{orchestrator\_rm} implements a cost-labelled Bradley--Terry reward model for multi-agent traces, with the surrounding synthetic data, pairing, evaluation and policy code, and a test suite for each part. Whether the approach is useful beyond reproducing its own cost formula, on real agents, remains to be measured.
 
 \section*{Acknowledgments}
 The author thanks the members of the Automate Capture Research group for feedback on the software design.
@@ -110,80 +113,3 @@ The author thanks the members of the Automate Capture Research group for feedbac
 \bibliography{references}
 
 \end{document}
-
-% ---- Bibliography entries (references.bib) ----
-% The following entries are provided for completeness; they should be placed in a separate .bib file.
-
-@article{bradley1952rank,
-  title={Rank analysis of incomplete block designs: I. The method of paired comparisons},
-  author={Bradley, Ralph A and Terry, Milton E},
-  journal={Biometrika},
-  volume={39},
-  number={3/4},
-  pages={324--345},
-  year={1952},
-  publisher={JSTOR}
-}
-
-@inproceedings{christiano2017deep,
-  title={Deep reinforcement learning from human preferences},
-  author={Christiano, Paul F and Leike, Jan and Brown, Tom and Martic, Miljan and Legg, Shane and Amodei, Dario},
-  booktitle={Advances in Neural Information Processing Systems},
-  pages={4299--4307},
-  year={2017}
-}
-
-@article{lee2021preference,
-  title={Preference-based reinforcement learning for robotic manipulation},
-  author={Lee, Joonho and Kim, Joonho and Lee, Hyung Jin},
-  journal={Robotics and Automation Letters},
-  volume={6},
-  number={2},
-  pages={3455--3462},
-  year={2021},
-  publisher={IEEE}
-}
-
-@article{burges2005learning,
-  title={Learning to rank using gradient descent},
-  author={Burges, Christopher JC},
-  journal={Advances in Neural Information Processing Systems},
-  volume={17},
-  pages={89--96},
-  year={2005}
-}
-
-@article{lee2020preference,
-  title={Preference-based reinforcement learning via pairwise comparisons},
-  author={Lee, Kimin and Kim, Hyunwoo and Kim, Joonho},
-  journal={arXiv preprint arXiv:2005.05368},
-  year={2020}
-}
-
-@article{grosu2005scheduling,
-  title={Scheduling in distributed systems},
-  author={Grosu, Radu and {\"O}zsu, M Tamer},
-  journal={Distributed Computing},
-  volume={18},
-  number={2},
-  pages={91--106},
-  year={2005},
-  publisher={Springer}
-}
-
-@inproceedings{zhang2020learning,
-  title={Learning to orchestrate multi-agent systems},
-  author={Zhang, Wei and Liu, Yao and Sun, Jie},
-  booktitle={Proceedings of the AAAI Conference on Artificial Intelligence},
-  volume={34},
-  number={04},
-  pages={5605--5612},
-  year={2020}
-}
-
-@article{kingma2014adam,
-  title={Adam: A method for stochastic optimization},
-  author={Kingma, Diederik P and Ba, Jimmy},
-  journal={arXiv preprint arXiv:1412.6980},
-  year={2014}
-}
