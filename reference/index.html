@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Self‑supervised Bradley‑Terry reward model for multi‑agent orchestration">
+        <meta name="description" content="Bradley-Terry reward model that scores multi-agent traces, trained on pairs ranked by a cost formula, on synthetic data">
       
       
         <meta name="author" content="Andrew Young">
@@ -623,10 +623,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#orchestrator" class="md-nav__link">
+  <a href="#costmetrictoken_weight10-call_penalty1000" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Orchestrator
+        CostMetric(token_weight=1.0, call_penalty=100.0)
       
     </span>
   </a>
@@ -634,10 +634,87 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#orchestratorrewardmodel" class="md-nav__link">
+  <a href="#syntheticdatasetseed42" class="md-nav__link">
     <span class="md-ellipsis">
       
-        OrchestratorRewardModel
+        SyntheticDataset(seed=42)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tracecollector" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        TraceCollector()
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#pairgeneratorcost_metricnone" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        PairGenerator(cost_metric=None)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#traceencoderd_model64-nhead4-num_layers2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        TraceEncoder(d_model=64, nhead=4, num_layers=2)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#orchestratorrewardmodeld_model64-nhead4-num_layers2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        OrchestratorRewardModel(d_model=64, nhead=4, num_layers=2)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#evaluatorreward_model" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Evaluator(reward_model)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#orchestratoragent_names-d_model64-hidden_dim128" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Orchestrator(agent_names, d_model=64, hidden_dim=128)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#orchestrationtrainerd_model64-nhead4-num_layers2-hidden_dim128-seed42" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        OrchestrationTrainer(d_model=64, nhead=4, num_layers=2, hidden_dim=128, seed=42)
       
     </span>
   </a>
@@ -733,10 +810,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#orchestrator" class="md-nav__link">
+  <a href="#costmetrictoken_weight10-call_penalty1000" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Orchestrator
+        CostMetric(token_weight=1.0, call_penalty=100.0)
       
     </span>
   </a>
@@ -744,10 +821,87 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#orchestratorrewardmodel" class="md-nav__link">
+  <a href="#syntheticdatasetseed42" class="md-nav__link">
     <span class="md-ellipsis">
       
-        OrchestratorRewardModel
+        SyntheticDataset(seed=42)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tracecollector" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        TraceCollector()
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#pairgeneratorcost_metricnone" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        PairGenerator(cost_metric=None)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#traceencoderd_model64-nhead4-num_layers2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        TraceEncoder(d_model=64, nhead=4, num_layers=2)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#orchestratorrewardmodeld_model64-nhead4-num_layers2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        OrchestratorRewardModel(d_model=64, nhead=4, num_layers=2)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#evaluatorreward_model" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Evaluator(reward_model)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#orchestratoragent_names-d_model64-hidden_dim128" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Orchestrator(agent_names, d_model=64, hidden_dim=128)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#orchestrationtrainerd_model64-nhead4-num_layers2-hidden_dim128-seed42" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        OrchestrationTrainer(d_model=64, nhead=4, num_layers=2, hidden_dim=128, seed=42)
       
     </span>
   </a>
@@ -775,13 +929,64 @@
 
 
 <h1 id="api-reference">API Reference<a class="headerlink" href="#api-reference" title="Permanent link">&para;</a></h1>
-<p><code>OrchestrateRM</code> is imported as <code>orchestrator_rm</code>. The public API:</p>
-<div class="language-python highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">orchestrator_rm</span>
+<p>The distribution is named <code>orchestrator-rm</code>; the package you import is <code>orchestrator_rm</code>. The top-level package exports <code>Orchestrator</code> and <code>OrchestratorRewardModel</code>; every other class is imported from its module.</p>
+<div class="language-python highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">orchestrator_rm</span><span class="w"> </span><span class="kn">import</span> <span class="n">Orchestrator</span><span class="p">,</span> <span class="n">OrchestratorRewardModel</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">orchestrator_rm.cost_metric</span><span class="w"> </span><span class="kn">import</span> <span class="n">CostMetric</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">orchestrator_rm.data_utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">SyntheticDataset</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="kn">from</span><span class="w"> </span><span class="nn">orchestrator_rm.encoder</span><span class="w"> </span><span class="kn">import</span> <span class="n">TraceEncoder</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="kn">from</span><span class="w"> </span><span class="nn">orchestrator_rm.eval</span><span class="w"> </span><span class="kn">import</span> <span class="n">Evaluator</span>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="kn">from</span><span class="w"> </span><span class="nn">orchestrator_rm.pair_generator</span><span class="w"> </span><span class="kn">import</span> <span class="n">PairGenerator</span>
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="kn">from</span><span class="w"> </span><span class="nn">orchestrator_rm.trace_collector</span><span class="w"> </span><span class="kn">import</span> <span class="n">TraceCollector</span>
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="kn">from</span><span class="w"> </span><span class="nn">orchestrator_rm.trainer</span><span class="w"> </span><span class="kn">import</span> <span class="n">OrchestrationTrainer</span>
 </code></pre></div>
-<h3 id="orchestrator"><code>Orchestrator</code><a class="headerlink" href="#orchestrator" title="Permanent link">&para;</a></h3>
-<p>Key methods: <code>add_module()</code>, <code>apply()</code>, <code>bfloat16()</code>, <code>buffers()</code>, <code>children()</code></p>
-<h3 id="orchestratorrewardmodel"><code>OrchestratorRewardModel</code><a class="headerlink" href="#orchestratorrewardmodel" title="Permanent link">&para;</a></h3>
-<p>Key methods: <code>add_module()</code>, <code>apply()</code>, <code>bfloat16()</code>, <code>buffers()</code>, <code>children()</code></p>
+<h2 id="costmetrictoken_weight10-call_penalty1000"><code>CostMetric(token_weight=1.0, call_penalty=100.0)</code><a class="headerlink" href="#costmetrictoken_weight10-call_penalty1000" title="Permanent link">&para;</a></h2>
+<ul>
+<li><code>cost(trace) -&gt; float</code>: <code>token_weight × metadata["total_tokens"] + call_penalty × metadata["total_calls"]</code>.</li>
+</ul>
+<h2 id="syntheticdatasetseed42"><code>SyntheticDataset(seed=42)</code><a class="headerlink" href="#syntheticdatasetseed42" title="Permanent link">&para;</a></h2>
+<ul>
+<li><code>make_dataset(num_queries=50, traces_per_query=4) -&gt; list[dict]</code>: arithmetic queries, each run through up to four fixed agent strategies.</li>
+<li><code>make_contrastive_pair() -&gt; (efficient, inefficient)</code>: one trace calling only <code>calculator</code> and one calling all five agents, for the query "Compute: 42 + 58".</li>
+<li>Properties <code>queries</code>, <code>collector</code> (available after one of the methods above) and <code>agent_names</code>.</li>
+</ul>
+<h2 id="tracecollector"><code>TraceCollector()</code><a class="headerlink" href="#tracecollector" title="Permanent link">&para;</a></h2>
+<ul>
+<li><code>register_agent(name, handler)</code>: <code>handler(query, ctx)</code> returns a dict with <code>tokens</code>, <code>output_tokens</code>, <code>content</code> and <code>tool</code>.</li>
+<li><code>collect(query, strategy, seed=None) -&gt; dict</code>: runs the agents named in <code>strategy</code>, in order, and returns a trace.</li>
+<li><code>step(partial_trace, agent_name, rng=None) -&gt; dict</code>: returns a copy of the trace with one more agent call.</li>
+<li>Property <code>agent_names</code>.</li>
+</ul>
+<h2 id="pairgeneratorcost_metricnone"><code>PairGenerator(cost_metric=None)</code><a class="headerlink" href="#pairgeneratorcost_metricnone" title="Permanent link">&para;</a></h2>
+<ul>
+<li><code>generate_pairs(traces) -&gt; list[(winner, loser)]</code>: groups by <code>outcome</code>, pairs traces with different costs, the cheaper first.</li>
+</ul>
+<h2 id="traceencoderd_model64-nhead4-num_layers2"><code>TraceEncoder(d_model=64, nhead=4, num_layers=2)</code><a class="headerlink" href="#traceencoderd_model64-nhead4-num_layers2" title="Permanent link">&para;</a></h2>
+<ul>
+<li><code>encode(trace) -&gt; Tensor</code> of shape <code>(d_model,)</code>, <code>encode_batch(traces)</code>, <code>tokenize_trace(trace)</code>.</li>
+</ul>
+<h2 id="orchestratorrewardmodeld_model64-nhead4-num_layers2"><code>OrchestratorRewardModel(d_model=64, nhead=4, num_layers=2)</code><a class="headerlink" href="#orchestratorrewardmodeld_model64-nhead4-num_layers2" title="Permanent link">&para;</a></h2>
+<p>A <code>torch.nn.Module</code>.</p>
+<ul>
+<li><code>fit(pairs, epochs=10, lr=1e-3) -&gt; list[float]</code>: Bradley-Terry training; returns the average loss per epoch.</li>
+<li><code>score(trace) -&gt; float</code>: the model's score for one trace.</li>
+<li><code>save(path)</code>, <code>load(path)</code>: checkpoint with the agent vocabulary. <code>load</code> uses <code>weights_only=False</code>.</li>
+</ul>
+<h2 id="evaluatorreward_model"><code>Evaluator(reward_model)</code><a class="headerlink" href="#evaluatorreward_model" title="Permanent link">&para;</a></h2>
+<ul>
+<li><code>evaluate_pairwise(trace_a, trace_b) -&gt; dict</code> with keys <code>score_a</code>, <code>score_b</code>, <code>winner</code> (<code>"a"</code> or <code>"b"</code>) and <code>margin</code>.</li>
+<li><code>run_acceptance_test() -&gt; bool</code>: whether the model scores the efficient hand-made trace above the inefficient one.</li>
+</ul>
+<h2 id="orchestratoragent_names-d_model64-hidden_dim128"><code>Orchestrator(agent_names, d_model=64, hidden_dim=128)</code><a class="headerlink" href="#orchestratoragent_names-d_model64-hidden_dim128" title="Permanent link">&para;</a></h2>
+<p>A <code>torch.nn.Module</code> policy network (<code>d_model</code> is accepted but not used).</p>
+<ul>
+<li><code>select_agent(partial_trace, temperature=1.0) -&gt; (agent_name, log_prob)</code>.</li>
+<li><code>run(query, collector, max_steps=3, temperature=1.0, seed=None) -&gt; (trace, log_probs)</code>.</li>
+<li><code>policy_gradient_step(traces_and_logprobs, reward_model, optimizer) -&gt; float</code>: one REINFORCE-style update with the reward model's score as the reward.</li>
+</ul>
+<h2 id="orchestrationtrainerd_model64-nhead4-num_layers2-hidden_dim128-seed42"><code>OrchestrationTrainer(d_model=64, nhead=4, num_layers=2, hidden_dim=128, seed=42)</code><a class="headerlink" href="#orchestrationtrainerd_model64-nhead4-num_layers2-hidden_dim128-seed42" title="Permanent link">&para;</a></h2>
+<ul>
+<li><code>train(num_queries=50, rm_epochs=10, policy_epochs=5, rm_lr=1e-3, policy_lr=1e-4) -&gt; dict</code> with <code>rm_losses</code>, <code>policy_losses</code>, <code>num_pairs</code> and <code>num_traces</code>. The trained models are left in <code>reward_model</code> and <code>orchestrator</code>.</li>
+</ul>
 
 
 
